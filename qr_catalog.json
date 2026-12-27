@@ -1,7 +1,7 @@
 {
-  "exported_at": "2026-12-27T14:58:03",
-  "store": "أبو السعود للمواد الغذائية",
-  "PROGRAMSITTING": {"store_name": "أبو السعود للمواد الغذائية", "phone1": "01016209758", "phone2": "", "address": "المنوفية - منوف", "currency": "ج.م"},
+  "exported_at": "2026-12-27T19:25:41",
+  "store": "معرض مشمش",
+  "PROGRAMSITTING": {"store_name": "معرض مشمش", "phone1": "01026048135", "phone2": "01026048135", "address": "جنوب سيناء - الطور", "currency": "ج.م"},
   "items": [
     {"qr_code": "APXQR-002582", "token": "4R9SR2RAERQBJU7PCZFEBYZG", "name": "لشبونه غامق 30*60 روندي 1", "category": "سيراميك", "unit": "متر مربع", "price": 301.00, "prices": [{"unit": "متر مربع", "price": 301.00, "currency": "ج.م"}, {"unit": "كرتونه", "price": 388.00, "currency": "ج.م"}], "currency": "ج.م", "stock_status": "متوفر", "colors": "", "note": "", "image_url": ""},
     {"qr_code": "APXQR-002584", "token": "5VCA3YQJQ8PQYABNY22R4NE9", "name": "كوع لحام 20 ملي ابوغالي", "category": "أدوات صحيه أبو غالي بولي", "unit": "قطعة", "price": 13.70, "prices": [{"unit": "قطعة", "price": 13.70, "currency": "ج.م"}], "currency": "ج.م", "stock_status": "أوشك على الانتهاء", "colors": "", "note": "", "image_url": ""},
@@ -641,9 +641,6 @@
     {"qr_code": "APXQR-003333", "token": "L6LCGVMW3HRTUX9XRRNP4749", "name": "زور خلاط", "category": "تشطيب", "unit": "قطعة", "price": 55.00, "prices": [{"unit": "قطعة", "price": 55.00, "currency": "ج.م"}], "currency": "ج.م", "stock_status": "متوفر", "colors": "", "note": "", "image_url": ""},
     {"qr_code": "APXQR-003334", "token": "NAQVSTL6DYQ8ADDWDTA2VWH2", "name": "حنفيه كولمن", "category": "تشطيب", "unit": "قطعة", "price": 30.00, "prices": [{"unit": "قطعة", "price": 30.00, "currency": "ج.م"}], "currency": "ج.م", "stock_status": "متوفر", "colors": "", "note": "", "image_url": ""},
     {"qr_code": "APXQR-003335", "token": "QFUD5RKENGPLQTHVZUVEMLWS", "name": "طبه اختبار أبو غالي", "category": "أدوات صحيه أبو غالي بولي", "unit": "قطعة", "price": 12.00, "prices": [{"unit": "قطعة", "price": 12.00, "currency": "ج.م"}], "currency": "ج.م", "stock_status": "متوفر", "colors": "", "note": "", "image_url": ""},
-    {"qr_code": "APXQR-003336", "token": "H6SLVY4XDZKX9WGRMNS4WCHY", "name": "ماسوره 1 ب أبو غالي صرف", "category": "أدوات صحية أبو غالي صرف", "unit": "قطعة", "price": 322.00, "prices": [{"unit": "قطعة", "price": 322.00, "currency": "ج.م"}], "currency": "ج.م", "stock_status": "متوفر", "colors": "", "note": "", "image_url": ""},
-    {"qr_code": "APXQR-003338", "token": "LVBUPX5L5QRWNYSSMQXFLBZ3", "name": "هاتف ردمي نوت 13 برو", "category": "هواتف", "unit": "قطعة", "price": 12000.00, "prices": [{"unit": "قطعة", "price": 12000.00, "currency": "ج.م"}], "currency": "ج.م", "stock_status": "أوشك على الانتهاء", "colors": "", "note": "", "image_url": ""},
-    {"qr_code": "APXQR-003339", "token": "PAKW4TUKSX3D425H435C69LB", "name": "هاتف سامسونج A15", "category": "هواتف", "unit": "قطعة", "price": 10999.00, "prices": [{"unit": "قطعة", "price": 10999.00, "currency": "ج.م"}], "currency": "ج.م", "stock_status": "متوفر", "colors": "", "note": "", "image_url": ""},
-    {"qr_code": "APXQR-003340", "token": "ZF7C9CVCCYEM589MN4BGA2K4", "name": "جبنة رومي قديم", "category": "الالبان", "unit": "الكيلو", "price": 500.00, "prices": [{"unit": "الكيلو", "price": 500.00, "currency": "ج.م"}], "currency": "ج.م", "stock_status": "أوشك على الانتهاء", "colors": "", "note": "", "image_url": ""}
+    {"qr_code": "APXQR-003336", "token": "H6SLVY4XDZKX9WGRMNS4WCHY", "name": "ماسوره 1 ب أبو غالي صرف", "category": "أدوات صحية أبو غالي صرف", "unit": "قطعة", "price": 322.00, "prices": [{"unit": "قطعة", "price": 322.00, "currency": "ج.م"}], "currency": "ج.م", "stock_status": "متوفر", "colors": "", "note": "", "image_url": ""}
   ]
 }
