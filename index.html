@@ -2,12 +2,12 @@
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>بطاقة صنف — Apexora</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=17" />
+  <link rel="stylesheet" href="./styles.css?v=18" />
 </head>
 <body>
   <!-- بطاقة صنف مفردة (وضع QR) -->
@@ -592,7 +592,7 @@
       return { kind: 'ok', label: raw || 'متوفر', rank: 1 };
     }
 
-    /* Cart System (Multi-Currency + Stock Guard + Required Customer Data) */
+    /* Cart System */
     function formatCartTotals() {
       const totals = new Map();
       cart.forEach(c => {
@@ -611,8 +611,7 @@
     function addToCart(code) {
       const item = catalogItems.find(x => String(x.qr_code || '').toUpperCase() === String(code || '').toUpperCase());
       if (!item) return;
-      const stockMeta = resolveStockMeta(item);
-      if (stockMeta.kind === 'out') {
+      if (resolveStockMeta(item).kind === 'out') {
         toast(`تنبيه: "${item.name}" غير متوفر حاليًا`);
         return;
       }
@@ -631,8 +630,7 @@
 
     function addCurrentSingleToCart() {
       if (!currentItem) return;
-      const stockMeta = resolveStockMeta(currentItem);
-      if (stockMeta.kind === 'out') {
+      if (resolveStockMeta(currentItem).kind === 'out') {
         toast(`تنبيه: "${currentItem.name}" غير متوفر حاليًا`);
         return;
       }
@@ -668,9 +666,18 @@
 
     function openCartDrawer() {
       syncCartUI();
+      document.body.classList.add('drawer-open');
       document.getElementById('cartDrawerBackdrop').classList.remove('hidden');
     }
-    function closeCartDrawer() { document.getElementById('cartDrawerBackdrop').classList.add('hidden'); }
+    function closeCartDrawer() {
+      document.body.classList.remove('drawer-open');
+      document.getElementById('cartDrawerBackdrop').classList.add('hidden');
+    }
+
+    function isCartItemOut(cartItem) {
+      const match = catalogItems.find(x => String(x.qr_code || '').toUpperCase() === String(cartItem.code || '').toUpperCase());
+      return match ? resolveStockMeta(match).kind === 'out' : false;
+    }
 
     function syncCartUI() {
       const totalQty = cart.reduce((s, x) => s + x.qty, 0);
@@ -690,19 +697,22 @@
         return;
       }
 
-      box.innerHTML = cart.map(c => `
-        <div class="cart-item">
-          <div class="cart-item-info">
-            <strong>${escapeHtml(c.name)}</strong>
-            <small>${escapeHtml(c.unit)} • ${(c.price * c.qty).toFixed(2)} ${escapeHtml(c.cur)}</small>
+      box.innerHTML = cart.map(c => {
+        const outNow = isCartItemOut(c);
+        return `
+          <div class="cart-item ${outNow ? 'is-out-item' : ''}">
+            <div class="cart-item-info">
+              <strong>${escapeHtml(c.name)}</strong>
+              <small>${escapeHtml(c.unit)} • ${(c.price * c.qty).toFixed(2)} ${escapeHtml(c.cur)}${outNow ? ' • <span class="cart-out-tag">نفذ الآن</span>' : ''}</small>
+            </div>
+            <div class="qty-ctrl">
+              <button type="button" aria-label="إنقاص الكمية" onclick="updateCartQty('${escapeHtml(c.key)}', -1)">−</button>
+              <span>${c.qty}</span>
+              <button type="button" aria-label="زيادة الكمية" onclick="updateCartQty('${escapeHtml(c.key)}', 1)">+</button>
+            </div>
           </div>
-          <div class="qty-ctrl">
-            <button type="button" aria-label="إنقاص الكمية" onclick="updateCartQty('${escapeHtml(c.key)}', -1)">−</button>
-            <span>${c.qty}</span>
-            <button type="button" aria-label="زيادة الكمية" onclick="updateCartQty('${escapeHtml(c.key)}', 1)">+</button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function validateCustomerForm() {
