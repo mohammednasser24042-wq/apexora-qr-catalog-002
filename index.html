@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=17" />
+  <link rel="stylesheet" href="./styles (1).css?v=18" />
 </head>
 <body>
   <!-- بطاقة صنف مفردة (وضع QR) -->
@@ -39,7 +39,7 @@
       </header>
 
       <section class="body">
-        <div class="thumb-wrap hidden" id="thumbWrap" onclick="openLightbox(document.getElementById('pImg').src, document.getElementById('pName').textContent)">
+        <div class="thumb-wrap hidden" id="thumbWrap">
           <img id="pImg" alt="صورة الصنف" />
           <span class="zoom-chip">تكبير الصورة</span>
         </div>
@@ -180,7 +180,7 @@
       <div class="skeleton-card"><div class="sk-box sk-media"></div><div class="sk-body"><div class="sk-box sk-line w-40"></div><div class="sk-box sk-line w-85"></div><div class="sk-box sk-line w-60"></div><div class="sk-btns"><div class="sk-box sk-btn"></div><div class="sk-box sk-btn"></div></div></div></div>
     </section>
 
-    <!-- قسم عن المطور الاحترافي -->
+    <!-- قسم عن المطور -->
     <footer class="dev-footer" aria-label="عن المطور">
       <div class="dev-main">
         <div class="dev-head">
@@ -211,7 +211,7 @@
     </footer>
   </section>
 
-  <!-- أيقونة السلة العائمة (Floating Cart FAB) -->
+  <!-- أيقونة السلة العائمة -->
   <button id="fabCartBtn" class="fab-cart" type="button" aria-label="فتح سلة الطلب" onclick="openCartDrawer()">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="9" cy="21" r="1"></circle>
@@ -222,7 +222,7 @@
     <span class="fab-cart-badge" id="fabCartCount">0</span>
   </button>
 
-  <!-- سلة الطلبات المجمعة (Drawer) -->
+  <!-- سلة الطلبات المجمعة -->
   <div id="cartDrawerBackdrop" class="drawer-backdrop hidden" onclick="if(event.target===this)closeCartDrawer()">
     <aside class="cart-drawer" aria-label="سلة الطلب">
       <div class="drawer-head">
@@ -302,7 +302,7 @@
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script>
     const FALLBACK_STORE = 'Apexora Store';
@@ -330,6 +330,13 @@
     let cart = [];
     try { cart = JSON.parse(localStorage.getItem('apx_cart') || '[]'); if (!Array.isArray(cart)) cart = []; } catch { cart = []; }
     const cardState = new Map();
+
+    function isSafeUrl(url) {
+      try {
+        const u = new URL(url, window.location.origin);
+        return u.protocol === 'https:' || u.protocol === 'http:';
+      } catch { return false; }
+    }
 
     function hydrateCustomerFields() {
       try {
@@ -440,7 +447,7 @@
     }
 
     function openLightbox(src, title) {
-      if (!src) return;
+      if (!src || !isSafeUrl(src)) return;
       document.getElementById('lightboxImg').src = src;
       document.getElementById('lightboxTitle').textContent = title || 'معاينة الصنف';
       document.getElementById('lightboxModal').classList.remove('hidden');
@@ -483,13 +490,25 @@
       return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=${margin}&data=${encodeURIComponent(data)}`;
     }
 
+    function attachQrImg(container, text, size, margin, alt) {
+      const img = document.createElement('img');
+      img.alt = alt || 'QR Code';
+      img.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;';
+      img.src = qrApiUrl(text, size, margin);
+      img.onerror = () => {
+        container.innerHTML = `<span style="font-size:10px;color:#0f172a;text-align:center;font-weight:700;padding:4px;word-break:break-all;">${escapeHtml(text)}</span>`;
+      };
+      container.innerHTML = '';
+      container.appendChild(img);
+    }
+
     function openQrModalByCode(code) {
       const item = catalogItems.find(x => String(x.qr_code || '').toUpperCase() === String(code || '').toUpperCase());
       modalTargetUrl = itemUrl(code);
       modalFileName = `${code}.png`;
       document.getElementById('modalTitle').textContent = `QR — ${item?.name || code}`;
       document.getElementById('modalUrl').textContent = modalTargetUrl;
-      document.getElementById('modalQrBox').innerHTML = `<img src="${qrApiUrl(modalTargetUrl, 220, 10)}" alt="QR" style="width:100%;height:100%;object-fit:contain;" />`;
+      attachQrImg(document.getElementById('modalQrBox'), modalTargetUrl, 220, 10, 'QR');
       document.getElementById('qrModal').classList.remove('hidden');
     }
 
@@ -498,7 +517,7 @@
       modalFileName = 'apexora-store-qr.png';
       document.getElementById('modalTitle').textContent = 'QR — رابط المتجر الكامل';
       document.getElementById('modalUrl').textContent = modalTargetUrl;
-      document.getElementById('modalQrBox').innerHTML = `<img src="${qrApiUrl(modalTargetUrl, 220, 10)}" alt="Store QR" style="width:100%;height:100%;object-fit:contain;" />`;
+      attachQrImg(document.getElementById('modalQrBox'), modalTargetUrl, 220, 10, 'Store QR');
       document.getElementById('qrModal').classList.remove('hidden');
     }
 
@@ -509,6 +528,7 @@
       if (!modalTargetUrl) return;
       try {
         const res = await fetch(qrApiUrl(modalTargetUrl, 500, 14));
+        if (!res.ok) throw new Error();
         const blob = await res.blob();
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -592,7 +612,6 @@
       return { kind: 'ok', label: raw || 'متوفر', rank: 1 };
     }
 
-    /* Cart System (Multi-Currency + Stock Guard + Required Customer Data) */
     function formatCartTotals() {
       const totals = new Map();
       cart.forEach(c => {
@@ -611,8 +630,7 @@
     function addToCart(code) {
       const item = catalogItems.find(x => String(x.qr_code || '').toUpperCase() === String(code || '').toUpperCase());
       if (!item) return;
-      const stockMeta = resolveStockMeta(item);
-      if (stockMeta.kind === 'out') {
+      if (resolveStockMeta(item).kind === 'out') {
         toast(`تنبيه: "${item.name}" غير متوفر حاليًا`);
         return;
       }
@@ -631,8 +649,7 @@
 
     function addCurrentSingleToCart() {
       if (!currentItem) return;
-      const stockMeta = resolveStockMeta(currentItem);
-      if (stockMeta.kind === 'out') {
+      if (resolveStockMeta(currentItem).kind === 'out') {
         toast(`تنبيه: "${currentItem.name}" غير متوفر حاليًا`);
         return;
       }
@@ -723,7 +740,7 @@
         toast('يرجى إدخال الاسم بالكامل');
         return null;
       }
-      if (phoneDigits.length < 8) {
+      if (phoneDigits.length < 10 || phoneDigits.length > 15) {
         phoneEl?.classList.add('is-error');
         phoneEl?.focus();
         toast('يرجى إدخال رقم هاتف صحيح للتواصل');
@@ -778,12 +795,6 @@
       window.open(`https://wa.me/${wa}?text=${encodeURIComponent(buildOrderMessage(cust))}`, '_blank', 'noopener');
     }
 
-    function renderQrCanvas(text) {
-      const wrap = document.getElementById('qrCanvasWrap');
-      if (!wrap) return;
-      wrap.innerHTML = `<img src="${qrApiUrl(text, 160, 6)}" alt="QR Code" />`;
-    }
-
     function setMsg(text) { document.getElementById('statusMsg').textContent = text; }
     function copyLink() { if (!currentUrl) return; navigator.clipboard?.writeText(currentUrl); setMsg('تم نسخ رابط الصنف'); }
 
@@ -791,6 +802,7 @@
       if (!currentItem || !currentUrl) return;
       try {
         const res = await fetch(qrApiUrl(currentUrl, 450, 12));
+        if (!res.ok) throw new Error();
         const blob = await res.blob();
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${currentItem.qr_code}.png`; a.click();
         URL.revokeObjectURL(a.href); setMsg('تم حفظ QR بجودة عالية');
@@ -845,6 +857,7 @@
       const addSingleBtn = document.getElementById('singleAddCartBtn');
       if (addSingleBtn) {
         addSingleBtn.classList.remove('hidden');
+        addSingleBtn.disabled = stockMeta.kind === 'out';
         addSingleBtn.textContent = stockMeta.kind === 'out' ? 'غير متوفر' : '+ أضف للسلة';
       }
 
@@ -876,10 +889,16 @@
       else noteBox.classList.add('hidden');
 
       const wrap = document.getElementById('thumbWrap'), img = document.getElementById('pImg');
-      if (item.image_url) { img.onload = () => wrap.classList.remove('hidden'); img.onerror = () => wrap.classList.add('hidden'); img.src = item.image_url; }
-      else wrap.classList.add('hidden');
+      if (item.image_url && isSafeUrl(item.image_url)) {
+        img.onload = () => wrap.classList.remove('hidden');
+        img.onerror = () => wrap.classList.add('hidden');
+        img.src = item.image_url;
+        wrap.onclick = () => openLightbox(item.image_url, item.name);
+      } else wrap.classList.add('hidden');
 
-      renderContactInfo(data); renderQrCanvas(currentUrl); syncCartUI(); syncOwnerUI();
+      renderContactInfo(data);
+      attachQrImg(document.getElementById('qrCanvasWrap'), currentUrl, 160, 6, 'QR Code');
+      syncCartUI(); syncOwnerUI();
     }
 
     function renderCatalog(data) {
@@ -910,11 +929,17 @@
 
       function renderPills() {
         const active = catEl.value;
-        pillsEl.innerHTML = `<button type="button" class="cat-pill ${active === '' ? 'is-active' : ''}" onclick="selectCategoryPill('')">الكل <span class="pill-cnt">${items.length}</span></button>` +
-          categories.map(c => `<button type="button" class="cat-pill ${active === c ? 'is-active' : ''}" onclick="selectCategoryPill('${escapeHtml(c)}')">${escapeHtml(c)} <span class="pill-cnt">${catCounts.get(c)}</span></button>`).join('');
+        pillsEl.innerHTML = `<button type="button" class="cat-pill ${active === '' ? 'is-active' : ''}" data-cat="">الكل <span class="pill-cnt">${items.length}</span></button>` +
+          categories.map(c => `<button type="button" class="cat-pill ${active === c ? 'is-active' : ''}" data-cat="${escapeHtml(c)}">${escapeHtml(c)} <span class="pill-cnt">${catCounts.get(c)}</span></button>`).join('');
       }
 
-      window.selectCategoryPill = function(c) { catEl.value = c; renderPills(); draw(); };
+      pillsEl.onclick = (e) => {
+        const btn = e.target.closest('.cat-pill');
+        if (!btn) return;
+        catEl.value = btn.dataset.cat || '';
+        renderPills();
+        draw();
+      };
 
       function draw() {
         const q = qEl.value.trim().toLowerCase(), cat = catEl.value, st = stockEl.value, sort = sortEl.value;
@@ -941,28 +966,36 @@
           return;
         }
 
-        gridEl.innerHTML = list.map((it, idx) => {
+        gridEl.innerHTML = list.map((it) => {
           const meta = resolveStockMeta(it);
           const cur = extractCurrency(data, it);
           const tiers = Array.isArray(it.prices) ? it.prices.filter(t => t && (t.unit || t.price !== undefined)) : [];
           const initPrice = tiers.length > 1 ? Number(tiers[0].price || 0) : Number(it.price || 0);
           const initUnit = tiers.length > 1 ? (tiers[0].unit || it.unit || '—') : (it.unit || '—');
-          if (!cardState.has(it.qr_code)) cardState.set(it.qr_code, { price: initPrice, unit: initUnit, cur });
+          const saved = cardState.get(it.qr_code) || { price: initPrice, unit: initUnit, cur };
+          cardState.set(it.qr_code, saved);
 
-          const safeCode = escapeHtml(it.qr_code || ''), safeName = escapeHtml(it.name || 'بدون اسم'), safeImg = escapeHtml(it.image_url || '');
-          const hasImg = Boolean(it.image_url);
+          const safeCode = escapeHtml(it.qr_code || '');
+          const safeName = escapeHtml(it.name || 'بدون اسم');
+          const safeImg = isSafeUrl(it.image_url) ? escapeHtml(it.image_url) : '';
+          const hasImg = Boolean(safeImg);
           const isOut = meta.kind === 'out';
 
           const mediaHtml = hasImg
-            ? `<img src="${safeImg}" alt="${safeName}" loading="lazy" onclick="openLightbox('${safeImg}','${safeName}')" onerror="this.closest('.p-media').classList.add('is-compact'); this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div class="p-placeholder" style="display:none;"><span class="p-glyph">${escapeHtml((it.category || 'A').slice(0, 2))}</span><span>${escapeHtml(it.category || 'بدون صورة')}</span></div>`
+            ? `<img src="${safeImg}" alt="${safeName}" loading="lazy" data-zoom-src="${safeImg}" data-zoom-title="${safeName}" onerror="this.closest('.p-media').classList.add('is-compact'); this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div class="p-placeholder" style="display:none;"><span class="p-glyph">${escapeHtml((it.category || 'A').slice(0, 2))}</span><span>${escapeHtml(it.category || 'بدون صورة')}</span></div>`
             : `<div class="p-placeholder"><span class="p-glyph">${escapeHtml((it.category || 'A').slice(0, 2))}</span><span>${escapeHtml(it.category || 'بدون صورة')}</span></div>`;
 
           const tiersHtml = tiers.length > 1
-            ? `<div class="p-tiers">${tiers.map((t, ti) => `<button type="button" class="p-tier ${ti === 0 ? 'is-active' : ''}" onclick="selectCardTier('${safeCode}', ${idx}, ${Number(t.price || 0)}, '${escapeHtml(t.unit || it.unit || '')}', '${escapeHtml(t.currency || cur)}', this)">${escapeHtml(t.unit || 'وحدة')}</button>`).join('')}</div>`
+            ? `<div class="p-tiers">${tiers.map((t, ti) => {
+                const tUnit = t.unit || it.unit || '';
+                const tCur = t.currency || cur;
+                const active = saved.unit === tUnit && Number(saved.price) === Number(t.price || 0);
+                return `<button type="button" class="p-tier ${active ? 'is-active' : ''}" data-code="${safeCode}" data-price="${Number(t.price || 0)}" data-unit="${escapeHtml(tUnit)}" data-cur="${escapeHtml(tCur)}">${escapeHtml(t.unit || 'وحدة')}</button>`;
+              }).join('')}</div>`
             : '';
 
           return `
-            <article class="p-card">
+            <article class="p-card" data-code="${safeCode}">
               <div class="p-media ${hasImg ? '' : 'is-compact'}">
                 ${mediaHtml}
                 <span class="pill-status is-${meta.kind}">${escapeHtml(meta.label)}</span>
@@ -975,17 +1008,17 @@
                 <h2 class="p-title">${safeName}</h2>
                 ${tiersHtml}
                 <div class="p-price-row">
-                  <span class="p-price" id="cprice-${idx}">${initPrice.toFixed(2)} <small>${escapeHtml(cur)}</small></span>
-                  <span class="p-unit" id="cunit-${idx}">${escapeHtml(initUnit)}</span>
+                  <span class="p-price" data-role="price">${Number(saved.price).toFixed(2)} <small>${escapeHtml(saved.cur)}</small></span>
+                  <span class="p-unit" data-role="unit">${escapeHtml(saved.unit)}</span>
                 </div>
                 <div class="p-actions">
-                  <button class="btn cart-add ${isOut ? 'is-out-btn' : ''}" type="button" onclick="addToCart('${safeCode}')">${isOut ? 'غير متوفر' : '+ أضف للطلب'}</button>
+                  <button class="btn cart-add" type="button" data-action="add" ${isOut ? 'disabled' : ''}>${isOut ? 'غير متوفر' : '+ أضف للطلب'}</button>
                   <a class="btn primary" href="?code=${encodeURIComponent(it.qr_code || '')}">التفاصيل</a>
-                  <button class="btn owner-only owner-qr" type="button" onclick="openQrModalByCode('${safeCode}')">QR</button>
+                  <button class="btn owner-only owner-qr" type="button" data-action="qr">QR</button>
                 </div>
                 <div class="owner-actions ${ownerMode ? '' : 'hidden'}">
-                  <button class="mini-btn" type="button" onclick="copyText(itemUrl('${safeCode}'),'تم نسخ رابط الصنف')">نسخ الرابط</button>
-                  <button class="mini-btn" type="button" onclick="openQrModalByCode('${safeCode}')">تحميل QR</button>
+                  <button class="mini-btn" type="button" data-action="copy">نسخ الرابط</button>
+                  <button class="mini-btn" type="button" data-action="qr">تحميل QR</button>
                 </div>
               </div>
             </article>
@@ -993,22 +1026,45 @@
         }).join('');
       }
 
+      gridEl.onclick = (e) => {
+        const zoomImg = e.target.closest('img[data-zoom-src]');
+        if (zoomImg) {
+          openLightbox(zoomImg.dataset.zoomSrc, zoomImg.dataset.zoomTitle);
+          return;
+        }
+        const tierBtn = e.target.closest('.p-tier');
+        if (tierBtn) {
+          const card = tierBtn.closest('.p-card');
+          const code = tierBtn.dataset.code;
+          const price = Number(tierBtn.dataset.price || 0);
+          const unit = tierBtn.dataset.unit || '—';
+          const cur = tierBtn.dataset.cur || 'ج.م';
+          card?.querySelectorAll('.p-tier').forEach(b => b.classList.remove('is-active'));
+          tierBtn.classList.add('is-active');
+          cardState.set(code, { price, unit, cur });
+          const pEl = card?.querySelector('[data-role="price"]');
+          const uEl = card?.querySelector('[data-role="unit"]');
+          if (pEl) pEl.innerHTML = `${price.toFixed(2)} <small>${escapeHtml(cur)}</small>`;
+          if (uEl) uEl.textContent = unit;
+          return;
+        }
+        const actBtn = e.target.closest('[data-action]');
+        if (!actBtn) return;
+        const card = actBtn.closest('.p-card');
+        const code = card?.dataset.code;
+        if (!code) return;
+        const action = actBtn.dataset.action;
+        if (action === 'add') addToCart(code);
+        else if (action === 'qr') openQrModalByCode(code);
+        else if (action === 'copy') copyText(itemUrl(code), 'تم نسخ رابط الصنف');
+      };
+
       drawCatalogFn = draw;
       qEl.addEventListener('input', draw);
       catEl.addEventListener('change', () => { renderPills(); draw(); });
       stockEl.addEventListener('change', draw);
       sortEl.addEventListener('change', draw);
       renderPills(); draw(); renderContactInfo(data); syncCartUI(); syncOwnerUI();
-    }
-
-    function selectCardTier(code, idx, price, unit, cur, btnEl) {
-      const card = btnEl?.closest('.p-card');
-      card?.querySelectorAll('.p-tier').forEach(b => b.classList.remove('is-active'));
-      btnEl?.classList.add('is-active');
-      cardState.set(code, { price: Number(price || 0), unit: unit || '—', cur });
-      const pEl = document.getElementById(`cprice-${idx}`), uEl = document.getElementById(`cunit-${idx}`);
-      if (pEl) pEl.innerHTML = `${Number(price || 0).toFixed(2)} <small>${escapeHtml(cur)}</small>`;
-      if (uEl) uEl.textContent = unit || '—';
     }
 
     async function loadCatalog() {
