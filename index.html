@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=14" />
+  <link rel="stylesheet" href="./styles.css?v=15" />
 </head>
 <body>
   <!-- بطاقة صنف مفردة (وضع QR) -->
@@ -131,19 +131,19 @@
 
     <!-- إحصائيات المالك التفاعلية -->
     <section class="stats-grid owner-only grid-row" id="ownerStats">
-      <div class="stat-card" role="button" tabindex="0" onclick="filterByStock('')">
+      <div class="stat-card" role="button" tabindex="0" onclick="filterByStock('')" onkeydown="if(event.key==='Enter'||event.key===' ')filterByStock('')">
         <div class="stat-lbl">إجمالي المنتجات</div>
         <div class="stat-val" id="stTotal">0</div>
       </div>
-      <div class="stat-card" role="button" tabindex="0" onclick="filterByStock('ok')">
+      <div class="stat-card" role="button" tabindex="0" onclick="filterByStock('ok')" onkeydown="if(event.key==='Enter'||event.key===' ')filterByStock('ok')">
         <div class="stat-lbl">متوفر</div>
         <div class="stat-val" id="stOk" style="color:var(--ok-fg);">0</div>
       </div>
-      <div class="stat-card" role="button" tabindex="0" onclick="filterByStock('warn')">
+      <div class="stat-card" role="button" tabindex="0" onclick="filterByStock('warn')" onkeydown="if(event.key==='Enter'||event.key===' ')filterByStock('warn')">
         <div class="stat-lbl">أوشك على الانتهاء</div>
         <div class="stat-val" id="stWarn" style="color:var(--warn-fg);">0</div>
       </div>
-      <div class="stat-card" role="button" tabindex="0" onclick="filterByStock('out')">
+      <div class="stat-card" role="button" tabindex="0" onclick="filterByStock('out')" onkeydown="if(event.key==='Enter'||event.key===' ')filterByStock('out')">
         <div class="stat-lbl">نفذ</div>
         <div class="stat-val" id="stOut" style="color:var(--out-fg);">0</div>
       </div>
@@ -152,7 +152,7 @@
     <!-- البحث + الفلاتر + الترتيب -->
     <div class="filters-wrap">
       <div class="filters">
-        <input id="q" type="search" placeholder="ابحث بالكود أو اسم الصنف..." autocomplete="off" />
+        <input id="q" type="search" placeholder="ابحث بالكود أو اسم الصنف أو الملاحظات..." autocomplete="off" />
         <select id="cat"><option value="">كل الفئات</option></select>
         <select id="stockFilter">
           <option value="">كل الحالات</option>
@@ -222,6 +222,7 @@
       </div>
       <div class="drawer-body" id="cartItemsBox"></div>
       <div class="drawer-foot">
+        <input id="cartNoteInput" class="cart-note-input" type="text" placeholder="ملاحظة إضافية للطلب (اختياري)..." />
         <div class="cart-total-row">
           <span>الإجمالي التقديري</span>
           <strong id="cartTotalText">0.00</strong>
@@ -322,6 +323,20 @@
       if (!el) return;
       el.value = val;
       if (typeof drawCatalogFn === 'function') drawCatalogFn();
+    }
+
+    function resetFilters() {
+      const qEl = document.getElementById('q');
+      const catEl = document.getElementById('cat');
+      const stockEl = document.getElementById('stockFilter');
+      const sortEl = document.getElementById('sortFilter');
+      if (qEl) qEl.value = '';
+      if (catEl) catEl.value = '';
+      if (stockEl) stockEl.value = '';
+      if (sortEl) sortEl.value = 'default';
+      if (typeof drawCatalogFn === 'function') drawCatalogFn();
+      const pillsEl = document.getElementById('catPills');
+      if (pillsEl) pillsEl.querySelectorAll('.cat-pill').forEach((b, i) => b.classList.toggle('is-active', i === 0));
     }
 
     function openLightbox(src, title) {
@@ -505,7 +520,10 @@
     }
 
     function clearCart() {
+      if (!cart.length) return;
       cart = [];
+      const noteEl = document.getElementById('cartNoteInput');
+      if (noteEl) noteEl.value = '';
       saveCart();
       toast('تم تفريغ السلة');
     }
@@ -552,9 +570,14 @@
       if (!cart.length) return toast('السلة فارغة');
       const wa = getPrimaryWhatsapp(storeDataCache);
       if (!wa) return toast('رقم واتساب المتجر غير متوفر');
+      const note = (document.getElementById('cartNoteInput')?.value || '').trim();
       const lines = cart.map((c, i) => `${i + 1}. ${c.name} (${c.unit}) × ${c.qty} = ${(c.price * c.qty).toFixed(2)} ${c.cur}`);
       const totalAmt = cart.reduce((s, x) => s + x.qty * x.price, 0);
-      const msg = `مرحبًا، أرغب في طلب الأصناف التالية من ${extractStore(storeDataCache || {})}:\n\n${lines.join('\n')}\n\nالإجمالي التقديري: ${totalAmt.toFixed(2)} ${cart[0]?.cur || 'ج.م'}`;
+      const msg =
+        `مرحبًا، أرغب في طلب الأصناف التالية من ${extractStore(storeDataCache || {})}:\n\n` +
+        `${lines.join('\n')}\n\n` +
+        `الإجمالي التقديري: ${totalAmt.toFixed(2)} ${cart[0]?.cur || 'ج.م'}` +
+        (note ? `\nملاحظات: ${note}` : '');
       window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     }
 
@@ -697,7 +720,7 @@
       const gridEl = document.getElementById('productsGrid'), statsEl = document.getElementById('catStats'), pillsEl = document.getElementById('catPills');
 
       const categories = [...new Set(items.map(i => i.category).filter(Boolean))].sort();
-      categories.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; catEl.appendChild(o); });
+      catEl.innerHTML = `<option value="">كل الفئات</option>` + categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
       function renderPills() {
         const active = catEl.value;
@@ -711,8 +734,8 @@
         const q = qEl.value.trim().toLowerCase(), cat = catEl.value, st = stockEl.value, sort = sortEl.value;
         let list = items.filter(it => {
           const meta = resolveStockMeta(it);
-          return (!cat || it.category === cat) && (!st || meta.kind === st) &&
-                 (!q || String(it.qr_code || '').toLowerCase().includes(q) || String(it.name || '').toLowerCase().includes(q));
+          const hay = [it.qr_code, it.name, it.category, it.note, it.colors].filter(Boolean).join(' ').toLowerCase();
+          return (!cat || it.category === cat) && (!st || meta.kind === st) && (!q || hay.includes(q));
         });
 
         if (sort === 'price-asc') list.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
@@ -720,6 +743,17 @@
         else if (sort === 'stock-first') list.sort((a, b) => resolveStockMeta(a).rank - resolveStockMeta(b).rank);
 
         statsEl.textContent = `عرض ${list.length} من ${items.length} صنف`;
+
+        if (!list.length) {
+          gridEl.innerHTML = `
+            <div class="empty-state">
+              <strong>لا توجد أصناف مطابقة للبحث</strong>
+              <p>جرّب تعديل كلمة البحث أو إزالة الفلاتر الحالية لعرض جميع المنتجات.</p>
+              <button class="btn primary" type="button" onclick="resetFilters()">إعادة ضبط الفلاتر</button>
+            </div>
+          `;
+          return;
+        }
 
         gridEl.innerHTML = list.map((it, idx) => {
           const meta = resolveStockMeta(it);
