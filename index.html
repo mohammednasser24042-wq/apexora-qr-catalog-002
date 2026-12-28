@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=17" />
+  <link rel="stylesheet" href="./styles.css?v=18" />
 </head>
 <body>
   <!-- بطاقة صنف مفردة (وضع QR) -->
@@ -50,8 +50,14 @@
             <div class="price-sub" id="pUnitHint">سعر الصنف الحالي</div>
           </div>
           <div class="price-display">
-            <span class="price-num" id="pPrice">—</span>
-            <span class="price-cur" id="pCur"></span>
+            <div id="pOldPriceWrap" class="old-price-wrap hidden">
+              <span id="pOldPrice"></span>
+              <span id="pDiscountBadge" class="discount-badge"></span>
+            </div>
+            <div>
+              <span class="price-num" id="pPrice">—</span>
+              <span class="price-cur" id="pCur"></span>
+            </div>
           </div>
         </div>
 
@@ -82,11 +88,21 @@
         <div class="actions" id="customerActions">
           <button class="btn primary hidden" id="singleAddCartBtn" type="button" onclick="addCurrentSingleToCart()">+ أضف للسلة</button>
           <a class="btn whatsapp hidden" id="waOrderBtn" target="_blank" rel="noopener">اطلب عبر واتساب</a>
+          <button class="btn" id="singleFavBtn" type="button" onclick="toggleCurrentSingleFav()">♡ مفضلة</button>
           <button class="btn" id="copyBtn" type="button" onclick="copyLink()">نسخ الرابط</button>
           <button class="btn owner-only" id="dlBtn" type="button" onclick="downloadQr()">حفظ QR</button>
           <button class="btn owner-only" type="button" onclick="window.print()">طباعة</button>
         </div>
         <div class="status-msg" id="statusMsg"></div>
+
+        <!-- منتجات مشابهة -->
+        <section class="related-wrap hidden" id="relatedSection">
+          <div class="related-head">
+            <h3>أصناف مشابهة قد تهمك</h3>
+            <a href="./" class="related-more">عرض الكل</a>
+          </div>
+          <div class="related-grid" id="relatedGrid"></div>
+        </section>
 
         <footer class="dev-footer compact" aria-label="عن المطور">
           <div class="dev-head">
@@ -119,6 +135,10 @@
         </div>
       </div>
       <div class="cat-actions">
+        <button class="btn fav-trigger" id="favFilterBtn" type="button" onclick="toggleFavFilter()">
+          <span>المفضلة</span>
+          <span class="fav-badge" id="favCount">0</span>
+        </button>
         <button class="btn cart-trigger" id="cartOpenBtn" type="button" onclick="openCartDrawer()">
           <span>سلة الطلب</span>
           <span class="cart-badge" id="cartCount">0</span>
@@ -129,6 +149,39 @@
         <button class="btn" type="button" onclick="toggleTheme()">تبديل المظهر</button>
       </div>
     </div>
+
+    <!-- بانر ترحيبي احترافي (Hero Banner) -->
+    <section class="store-banner" aria-label="مميزات المتجر">
+      <div class="banner-text">
+        <span class="banner-eyebrow">كتالوج ذكي • تحديث فوري للأسعار والتوفر</span>
+        <h2 id="bannerTitle">تسوّق بسهولة واطلب مباشرة عبر واتساب</h2>
+        <p>تصفّح الأصناف، قارن الوحدات والأسعار، أضف طلبك للسلة وأرسله فورًا برسالة منسقة للتوصيل أو الاستلام من الفرع.</p>
+      </div>
+      <div class="banner-actions">
+        <button class="btn banner-btn-primary" type="button" onclick="document.getElementById('q')?.focus()">ابحث عن صنف الآن</button>
+        <button class="btn banner-btn-ghost" type="button" onclick="filterByStock('ok')">عرض المتوفر فورًا</button>
+      </div>
+    </section>
+
+    <!-- شريط الثقة (Trust Bar) -->
+    <section class="trust-bar" aria-label="ضمانات التسوق">
+      <div class="trust-item">
+        <span class="trust-ico">⚡</span>
+        <div><strong>أسعار محدثة</strong><small>مباشرة من النظام</small></div>
+      </div>
+      <div class="trust-item">
+        <span class="trust-ico">🚚</span>
+        <div><strong>توصيل أو استلام</strong><small>اختر ما يناسبك</small></div>
+      </div>
+      <div class="trust-item">
+        <span class="trust-ico">💬</span>
+        <div><strong>طلب فوري</strong><small>تأكيد مباشر عبر واتساب</small></div>
+      </div>
+      <div class="trust-item">
+        <span class="trust-ico">🏷️</span>
+        <div><strong>وحدات متعددة</strong><small>جملة أو قطاعي بوضوح</small></div>
+      </div>
+    </section>
 
     <!-- إحصائيات المالك التفاعلية -->
     <section class="stats-grid owner-only grid-row" id="ownerStats">
@@ -150,7 +203,7 @@
       </div>
     </section>
 
-    <!-- البحث + الفلاتر + الترتيب -->
+    <!-- البحث + الفلاتر + الترتيب + تبديل العرض -->
     <div class="filters-wrap">
       <div class="filters">
         <input id="q" type="search" placeholder="ابحث بالكود أو اسم الصنف أو الألوان..." autocomplete="off" />
@@ -167,6 +220,10 @@
           <option value="price-desc">الأعلى سعرًا</option>
           <option value="stock-first">المتوفر أولاً</option>
         </select>
+        <div class="view-toggle" role="group" aria-label="طريقة عرض المنتجات">
+          <button type="button" id="viewGridBtn" class="view-btn is-active" onclick="setViewMode('grid')" title="عرض شبكة">شبكة</button>
+          <button type="button" id="viewListBtn" class="view-btn" onclick="setViewMode('list')" title="عرض قائمة">قائمة</button>
+        </div>
       </div>
       <div class="cat-pills" id="catPills" role="tablist" aria-label="تصفية سريعة بالفئات"></div>
     </div>
@@ -275,6 +332,17 @@
     </aside>
   </div>
 
+  <!-- نافذة المعاينة السريعة (Quick View) -->
+  <div id="quickViewModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeQuickView()">
+    <div class="modal quickview-card">
+      <div class="modal-head">
+        <strong id="qvTitle">معاينة الصنف</strong>
+        <button class="btn" type="button" onclick="closeQuickView()" style="padding:6px 12px;">إغلاق</button>
+      </div>
+      <div class="qv-body" id="qvBody"></div>
+    </div>
+  </div>
+
   <!-- نافذة QR لصاحب المحل -->
   <div id="qrModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeQrModal()">
     <div class="modal">
@@ -326,9 +394,13 @@
     let currentItem = null, currentUrl = '';
     let currentSelection = { price: 0, unit: 'وحدة', cur: 'ج.م' };
     let fulfillmentMode = localStorage.getItem('apx_fulfillment') || 'delivery';
+    let viewMode = localStorage.getItem('apx_view_mode') || 'grid';
+    let favOnlyMode = false;
 
     let cart = [];
     try { cart = JSON.parse(localStorage.getItem('apx_cart') || '[]'); if (!Array.isArray(cart)) cart = []; } catch { cart = []; }
+    let favorites = [];
+    try { favorites = JSON.parse(localStorage.getItem('apx_favs') || '[]'); if (!Array.isArray(favorites)) favorites = []; } catch { favorites = []; }
     const cardState = new Map();
 
     function hydrateCustomerFields() {
@@ -345,6 +417,8 @@
         if (note && savedNote) note.value = savedNote;
       } catch {}
       setFulfillment(fulfillmentMode, true);
+      setViewMode(viewMode, true);
+      syncFavUI();
     }
 
     function saveCustomerFields() {
@@ -376,14 +450,28 @@
       if (!silent) toast(fulfillmentMode === 'pickup' ? 'تم اختيار الاستلام من الفرع' : 'تم اختيار التوصيل');
     }
 
+    function setViewMode(mode, silent) {
+      viewMode = mode === 'list' ? 'list' : 'grid';
+      localStorage.setItem('apx_view_mode', viewMode);
+      const grid = document.getElementById('productsGrid');
+      if (grid) grid.classList.toggle('is-list', viewMode === 'list');
+      document.getElementById('viewGridBtn')?.classList.toggle('is-active', viewMode === 'grid');
+      document.getElementById('viewListBtn')?.classList.toggle('is-active', viewMode === 'list');
+      if (!silent) toast(viewMode === 'list' ? 'عرض القائمة' : 'عرض الشبكة');
+    }
+
     function saveCartNote(v) { localStorage.setItem('apx_cart_note', v || ''); }
 
-    function toast(msg) {
+    function toast(msg, withCartBtn = false) {
       const el = document.getElementById('toast');
-      el.textContent = msg;
+      if (withCartBtn) {
+        el.innerHTML = `<span>${escapeHtml(msg)}</span><button type="button" class="toast-action" onclick="openCartDrawer();document.getElementById('toast').classList.add('hidden')">عرض السلة</button>`;
+      } else {
+        el.textContent = msg;
+      }
       el.classList.remove('hidden');
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+      toast._t = setTimeout(() => el.classList.add('hidden'), withCartBtn ? 3400 : 2400);
     }
 
     function pulseFabCart() {
@@ -403,11 +491,8 @@
     function syncOwnerUI() {
       document.body.classList.toggle('owner-mode', ownerMode);
       document.documentElement.setAttribute('data-owner', ownerMode ? '1' : '0');
-
-      const copyCat = document.getElementById('copyCatalogBtn');
-      const qrCat = document.getElementById('qrCatalogBtn');
-      copyCat?.classList.toggle('hidden', !ownerMode);
-      qrCat?.classList.toggle('hidden', !ownerMode);
+      document.getElementById('copyCatalogBtn')?.classList.toggle('hidden', !ownerMode);
+      document.getElementById('qrCatalogBtn')?.classList.toggle('hidden', !ownerMode);
       document.querySelectorAll('.owner-actions').forEach(el => el.classList.toggle('hidden', !ownerMode));
     }
 
@@ -418,11 +503,55 @@
       toast('تم إغلاق وضع المالك');
     }
 
+    /* Favorites / Wishlist */
+    function isFav(code) { return favorites.includes(String(code || '').toUpperCase()); }
+
+    function syncFavUI() {
+      const cnt = document.getElementById('favCount');
+      const btn = document.getElementById('favFilterBtn');
+      if (cnt) cnt.textContent = favorites.length;
+      if (btn) btn.classList.toggle('is-active', favOnlyMode);
+      const sBtn = document.getElementById('singleFavBtn');
+      if (sBtn && currentItem) {
+        const active = isFav(currentItem.qr_code);
+        sBtn.classList.toggle('is-fav-active', active);
+        sBtn.textContent = active ? '♥ بالمفضلة' : '♡ مفضلة';
+      }
+    }
+
+    function toggleFavorite(code, ev) {
+      if (ev) ev.stopPropagation();
+      const k = String(code || '').toUpperCase();
+      if (!k) return;
+      if (favorites.includes(k)) {
+        favorites = favorites.filter(x => x !== k);
+        toast('تمت الإزالة من المفضلة');
+      } else {
+        favorites.push(k);
+        toast('تمت الإضافة للمفضلة');
+      }
+      localStorage.setItem('apx_favs', JSON.stringify(favorites));
+      syncFavUI();
+      if (typeof drawCatalogFn === 'function') drawCatalogFn();
+    }
+
+    function toggleCurrentSingleFav() {
+      if (currentItem) toggleFavorite(currentItem.qr_code);
+    }
+
+    function toggleFavFilter() {
+      favOnlyMode = !favOnlyMode;
+      syncFavUI();
+      if (typeof drawCatalogFn === 'function') drawCatalogFn();
+      toast(favOnlyMode ? 'عرض المفضلة فقط' : 'عرض جميع الأصناف');
+    }
+
     function filterByStock(val) {
       const el = document.getElementById('stockFilter');
       if (!el) return;
       el.value = val;
       if (typeof drawCatalogFn === 'function') drawCatalogFn();
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     function resetFilters() {
@@ -434,6 +563,8 @@
       if (catEl) catEl.value = '';
       if (stockEl) stockEl.value = '';
       if (sortEl) sortEl.value = 'default';
+      favOnlyMode = false;
+      syncFavUI();
       if (typeof drawCatalogFn === 'function') drawCatalogFn();
       const pillsEl = document.getElementById('catPills');
       if (pillsEl) pillsEl.querySelectorAll('.cat-pill').forEach((b, i) => b.classList.toggle('is-active', i === 0));
@@ -447,9 +578,53 @@
     }
     function closeLightbox() { document.getElementById('lightboxModal').classList.add('hidden'); }
 
+    /* Quick View Modal */
+    function openQuickView(code) {
+      const item = catalogItems.find(x => String(x.qr_code || '').toUpperCase() === String(code || '').toUpperCase());
+      if (!item) return;
+      const meta = resolveStockMeta(item);
+      const cur = extractCurrency(storeDataCache || {}, item);
+      const st = cardState.get(item.qr_code) || { price: Number(item.price || 0), unit: item.unit || 'وحدة', cur };
+      const safeCode = escapeHtml(item.qr_code || '');
+      const safeName = escapeHtml(item.name || 'بدون اسم');
+      const discount = computeDiscount(item.old_price, st.price);
+
+      document.getElementById('qvTitle').textContent = item.name || 'معاينة الصنف';
+      const body = document.getElementById('qvBody');
+      const imgHtml = item.image_url
+        ? `<div class="qv-media"><img src="${escapeHtml(item.image_url)}" alt="${safeName}" onclick="openLightbox('${escapeHtml(item.image_url)}','${safeName}')" /></div>`
+        : '';
+
+      const oldHtml = discount
+        ? `<span class="old-price">${Number(item.old_price).toFixed(2)} ${escapeHtml(cur)}</span> <span class="discount-badge">خصم ${discount}%</span>`
+        : '';
+
+      body.innerHTML = `
+        ${imgHtml}
+        <div class="qv-meta">
+          <span class="pill-status is-${meta.kind}" style="position:static;">${escapeHtml(meta.label)}</span>
+          <span class="p-cat">${escapeHtml(item.category || 'عام')}</span>
+          ${item.rating ? `<span class="rating-pill">★ ${escapeHtml(item.rating)}</span>` : ''}
+        </div>
+        <div class="qv-price-box">
+          <div class="old-price-wrap">${oldHtml}</div>
+          <div class="p-price" style="font-size:24px;">${Number(st.price).toFixed(2)} <small>${escapeHtml(cur)} / ${escapeHtml(st.unit)}</small></div>
+        </div>
+        ${item.colors ? `<div class="qv-note"><strong>الألوان:</strong> ${escapeHtml(item.colors)}</div>` : ''}
+        ${item.note ? `<div class="qv-note"><strong>ملاحظات:</strong> ${escapeHtml(item.note)}</div>` : ''}
+        <div class="qv-actions">
+          <button class="btn primary" type="button" onclick="addToCart('${safeCode}');closeQuickView();">${meta.kind === 'out' ? 'غير متوفر' : '+ أضف للسلة'}</button>
+          <a class="btn" href="?code=${encodeURIComponent(item.qr_code || '')}">صفحة الصنف الكاملة</a>
+        </div>
+      `;
+      document.getElementById('quickViewModal').classList.remove('hidden');
+    }
+    function closeQuickView() { document.getElementById('quickViewModal').classList.add('hidden'); }
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeLightbox();
+        closeQuickView();
         closeQrModal();
         closeCartDrawer();
       }
@@ -462,6 +637,12 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function computeDiscount(oldPrice, price) {
+      const o = Number(oldPrice || 0), p = Number(price || 0);
+      if (o > p && p > 0) return Math.round(((o - p) / o) * 100);
+      return 0;
     }
 
     function normalizeCode(raw) {
@@ -550,7 +731,7 @@
       const btn = document.getElementById('waOrderBtn');
       const wa = getPrimaryWhatsapp(storeDataCache);
       if (!btn || !wa || !item) return;
-      const msg = `مرحبًا، أرغب في الاستفسار عن:\n• الصنف: ${item.name || ''}\n• الكود: ${item.qr_code || ''}\n• الوحدة: ${unit || ''}\n• السعر: ${Number(price || 0).toFixed(2)} ${currency}`;
+      const msg = `مرحبًا، أرغب في الاستفسار عن:\n• الصنف: ${item.name || ''}\n• الكود: ${item.qr_code || ''}\n• الوحدة: ${unit || ''}\n• السعر: ${Number(price || 0).toFixed(2)} ${currency}\n• الرابط: ${itemUrl(item.qr_code)}`;
       btn.href = `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
       btn.classList.remove('hidden');
     }
@@ -592,7 +773,7 @@
       return { kind: 'ok', label: raw || 'متوفر', rank: 1 };
     }
 
-    /* Cart System (Multi-Currency + Stock Guard + Required Customer Data) */
+    /* Cart System */
     function formatCartTotals() {
       const totals = new Map();
       cart.forEach(c => {
@@ -626,7 +807,7 @@
       else cart.push({ key, code: item.qr_code, name: item.name || 'بدون اسم', unit, price, cur, qty: 1 });
       saveCart();
       pulseFabCart();
-      toast(`تمت إضافة "${item.name}" للسلة`);
+      toast(`تمت إضافة "${item.name}"`, true);
     }
 
     function addCurrentSingleToCart() {
@@ -645,7 +826,7 @@
       else cart.push({ key, code: currentItem.qr_code, name: currentItem.name || 'بدون اسم', unit, price, cur, qty: 1 });
       saveCart();
       pulseFabCart();
-      toast(`تمت إضافة "${currentItem.name}" للسلة`);
+      toast(`تمت إضافة "${currentItem.name}"`, true);
     }
 
     function updateCartQty(key, delta) {
@@ -742,7 +923,9 @@
 
     function buildOrderMessage(cust) {
       const note = (document.getElementById('cartNoteInput')?.value || '').trim();
-      const lines = cart.map((c, i) => `${i + 1}. ${c.name} (${c.unit}) × ${c.qty} = ${(c.price * c.qty).toFixed(2)} ${c.cur}`);
+      const lines = cart.map((c, i) =>
+        `${i + 1}. ${c.name} (${c.unit}) × ${c.qty} = ${(c.price * c.qty).toFixed(2)} ${c.cur}\n   ${itemUrl(c.code)}`
+      );
       const modeLabel = fulfillmentMode === 'pickup' ? 'استلام من الفرع' : 'توصيل';
 
       const customerBlock = cust
@@ -805,7 +988,48 @@
       document.getElementById('pCur').textContent = currency;
       document.getElementById('pUnit').textContent = unit || '—';
       document.getElementById('pUnitHint').textContent = unit ? `الوحدة الحالية: ${unit}` : 'سعر الصنف الحالي';
+
+      const oldWrap = document.getElementById('pOldPriceWrap');
+      const oldEl = document.getElementById('pOldPrice');
+      const discEl = document.getElementById('pDiscountBadge');
+      const disc = currentItem ? computeDiscount(currentItem.old_price, price) : 0;
+      if (oldWrap && oldEl && discEl) {
+        if (disc > 0) {
+          oldEl.textContent = `${Number(currentItem.old_price).toFixed(2)} ${currency}`;
+          discEl.textContent = `خصم ${disc}%`;
+          oldWrap.classList.remove('hidden');
+        } else {
+          oldWrap.classList.add('hidden');
+        }
+      }
+
       if (currentItem) updateWhatsappOrderLink(currentItem, price, unit, currency);
+    }
+
+    function renderRelated(items, current, data) {
+      const sec = document.getElementById('relatedSection');
+      const grid = document.getElementById('relatedGrid');
+      if (!sec || !grid || !current) return;
+      const related = items
+        .filter(x => x.qr_code !== current.qr_code && x.category && x.category === current.category)
+        .slice(0, 4);
+      if (!related.length) { sec.classList.add('hidden'); return; }
+      grid.innerHTML = related.map(r => {
+        const cur = extractCurrency(data, r);
+        const safeName = escapeHtml(r.name || 'بدون اسم');
+        return `
+          <a class="related-card" href="?code=${encodeURIComponent(r.qr_code || '')}">
+            <div class="related-thumb">
+              ${r.image_url ? `<img src="${escapeHtml(r.image_url)}" alt="${safeName}" loading="lazy" />` : `<span>${escapeHtml((r.category || 'A').slice(0, 2))}</span>`}
+            </div>
+            <div class="related-info">
+              <strong>${safeName}</strong>
+              <small>${Number(r.price || 0).toFixed(2)} ${escapeHtml(cur)}</small>
+            </div>
+          </a>
+        `;
+      }).join('');
+      sec.classList.remove('hidden');
     }
 
     function renderSingle(data, rawCode) {
@@ -824,6 +1048,7 @@
         document.getElementById('pStockBadge').classList.add('hidden');
         document.getElementById('tiersWrap').classList.add('hidden');
         document.getElementById('singleAddCartBtn').classList.add('hidden');
+        document.getElementById('singleFavBtn').classList.add('hidden');
         document.getElementById('copyBtn').classList.add('hidden');
         document.getElementById('dlBtn').classList.add('hidden');
         document.title = `غير موجود — ${storeName}`;
@@ -879,7 +1104,8 @@
       if (item.image_url) { img.onload = () => wrap.classList.remove('hidden'); img.onerror = () => wrap.classList.add('hidden'); img.src = item.image_url; }
       else wrap.classList.add('hidden');
 
-      renderContactInfo(data); renderQrCanvas(currentUrl); syncCartUI(); syncOwnerUI();
+      renderRelated(items, item, data);
+      renderContactInfo(data); renderQrCanvas(currentUrl); syncCartUI(); syncFavUI(); syncOwnerUI();
     }
 
     function renderCatalog(data) {
@@ -888,6 +1114,7 @@
       const items = Array.isArray(data.items) ? data.items : [];
       catalogItems = items;
       document.getElementById('catTitle').textContent = storeName;
+      document.getElementById('bannerTitle').textContent = `مرحبًا بك في ${storeName}`;
       document.title = `${storeName} — جميع المنتجات`;
 
       let ok = 0, warn = 0, out = 0;
@@ -920,21 +1147,24 @@
         const q = qEl.value.trim().toLowerCase(), cat = catEl.value, st = stockEl.value, sort = sortEl.value;
         let list = items.filter(it => {
           const meta = resolveStockMeta(it);
-          const hay = [it.qr_code, it.name, it.category, it.note, it.colors].filter(Boolean).join(' ').toLowerCase();
-          return (!cat || it.category === cat) && (!st || meta.kind === st) && (!q || hay.includes(q));
+          const hay = [it.qr_code, it.name, it.category, it.note, it.colors, it.badge].filter(Boolean).join(' ').toLowerCase();
+          const matchFav = !favOnlyMode || isFav(it.qr_code);
+          return matchFav && (!cat || it.category === cat) && (!st || meta.kind === st) && (!q || hay.includes(q));
         });
 
         if (sort === 'price-asc') list.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
         else if (sort === 'price-desc') list.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
         else if (sort === 'stock-first') list.sort((a, b) => resolveStockMeta(a).rank - resolveStockMeta(b).rank);
 
-        statsEl.textContent = `عرض ${list.length} من ${items.length} صنف`;
+        statsEl.textContent = favOnlyMode
+          ? `المفضلة: ${list.length} صنف`
+          : `عرض ${list.length} من ${items.length} صنف`;
 
         if (!list.length) {
           gridEl.innerHTML = `
             <div class="empty-state">
-              <strong>لا توجد أصناف مطابقة للبحث</strong>
-              <p>جرّب تعديل كلمة البحث أو إزالة الفلاتر الحالية لعرض جميع المنتجات.</p>
+              <strong>${favOnlyMode ? 'قائمة المفضلة فارغة' : 'لا توجد أصناف مطابقة للبحث'}</strong>
+              <p>${favOnlyMode ? 'اضغط على أيقونة القلب بجانب أي صنف لإضافته إلى مفضلتك.' : 'جرّب تعديل كلمة البحث أو إزالة الفلاتر الحالية لعرض جميع المنتجات.'}</p>
               <button class="btn primary" type="button" onclick="resetFilters()">إعادة ضبط الفلاتر</button>
             </div>
           `;
@@ -952,6 +1182,8 @@
           const safeCode = escapeHtml(it.qr_code || ''), safeName = escapeHtml(it.name || 'بدون اسم'), safeImg = escapeHtml(it.image_url || '');
           const hasImg = Boolean(it.image_url);
           const isOut = meta.kind === 'out';
+          const favActive = isFav(it.qr_code);
+          const discount = computeDiscount(it.old_price, initPrice);
 
           const mediaHtml = hasImg
             ? `<img src="${safeImg}" alt="${safeName}" loading="lazy" onclick="openLightbox('${safeImg}','${safeName}')" onerror="this.closest('.p-media').classList.add('is-compact'); this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div class="p-placeholder" style="display:none;"><span class="p-glyph">${escapeHtml((it.category || 'A').slice(0, 2))}</span><span>${escapeHtml(it.category || 'بدون صورة')}</span></div>`
@@ -961,25 +1193,36 @@
             ? `<div class="p-tiers">${tiers.map((t, ti) => `<button type="button" class="p-tier ${ti === 0 ? 'is-active' : ''}" onclick="selectCardTier('${safeCode}', ${idx}, ${Number(t.price || 0)}, '${escapeHtml(t.unit || it.unit || '')}', '${escapeHtml(t.currency || cur)}', this)">${escapeHtml(t.unit || 'وحدة')}</button>`).join('')}</div>`
             : '';
 
+          const promoTag = it.badge
+            ? `<span class="promo-badge">${escapeHtml(it.badge)}</span>`
+            : (discount ? `<span class="promo-badge is-sale">خصم ${discount}%</span>` : '');
+
           return `
             <article class="p-card">
               <div class="p-media ${hasImg ? '' : 'is-compact'}">
                 ${mediaHtml}
                 <span class="pill-status is-${meta.kind}">${escapeHtml(meta.label)}</span>
+                ${promoTag}
+                <button type="button" class="fav-btn ${favActive ? 'is-active' : ''}" aria-label="إضافة للمفضلة" onclick="toggleFavorite('${safeCode}', event)">${favActive ? '♥' : '♡'}</button>
               </div>
               <div class="p-body">
                 <div class="p-top">
                   <span class="p-code owner-only">${safeCode}</span>
                   <span class="p-cat">${escapeHtml(it.category || 'عام')}</span>
+                  ${it.rating ? `<span class="rating-pill">★ ${escapeHtml(it.rating)}</span>` : ''}
                 </div>
-                <h2 class="p-title">${safeName}</h2>
+                <h2 class="p-title" onclick="openQuickView('${safeCode}')" style="cursor:pointer;">${safeName}</h2>
                 ${tiersHtml}
                 <div class="p-price-row">
-                  <span class="p-price" id="cprice-${idx}">${initPrice.toFixed(2)} <small>${escapeHtml(cur)}</small></span>
+                  <div>
+                    ${discount ? `<div class="old-price-sm">${Number(it.old_price).toFixed(2)} ${escapeHtml(cur)}</div>` : ''}
+                    <span class="p-price" id="cprice-${idx}">${initPrice.toFixed(2)} <small>${escapeHtml(cur)}</small></span>
+                  </div>
                   <span class="p-unit" id="cunit-${idx}">${escapeHtml(initUnit)}</span>
                 </div>
                 <div class="p-actions">
                   <button class="btn cart-add ${isOut ? 'is-out-btn' : ''}" type="button" onclick="addToCart('${safeCode}')">${isOut ? 'غير متوفر' : '+ أضف للطلب'}</button>
+                  <button class="btn" type="button" onclick="openQuickView('${safeCode}')" title="معاينة سريعة">معاينة</button>
                   <a class="btn primary" href="?code=${encodeURIComponent(it.qr_code || '')}">التفاصيل</a>
                   <button class="btn owner-only owner-qr" type="button" onclick="openQrModalByCode('${safeCode}')">QR</button>
                 </div>
@@ -998,7 +1241,7 @@
       catEl.addEventListener('change', () => { renderPills(); draw(); });
       stockEl.addEventListener('change', draw);
       sortEl.addEventListener('change', draw);
-      renderPills(); draw(); renderContactInfo(data); syncCartUI(); syncOwnerUI();
+      renderPills(); draw(); renderContactInfo(data); syncCartUI(); syncFavUI(); syncOwnerUI();
     }
 
     function selectCardTier(code, idx, price, unit, cur, btnEl) {
@@ -1027,7 +1270,7 @@
       document.getElementById('qrStage').classList.remove('hidden');
       document.getElementById('storeBadge').textContent = FALLBACK_STORE;
       document.getElementById('pName').textContent = 'تعذر تحميل بيانات الصنف';
-      syncCartUI(); syncOwnerUI();
+      syncCartUI(); syncFavUI(); syncOwnerUI();
     }
 
     hydrateCustomerFields();
