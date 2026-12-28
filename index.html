@@ -169,19 +169,19 @@
     <!-- شريط الثقة -->
     <section class="trust-bar" aria-label="ضمانات التسوق">
       <div class="trust-item">
-        <span class="trust-ico">⚡</span>
+        <span class="trust-ico">+</span>
         <div><strong>أسعار محدثة</strong><small>مباشرة من النظام</small></div>
       </div>
       <div class="trust-item">
-        <span class="trust-ico">🚚</span>
+        <span class="trust-ico">*</span>
         <div><strong>توصيل أو استلام</strong><small>اختر ما يناسبك</small></div>
       </div>
       <div class="trust-item">
-        <span class="trust-ico">💬</span>
+        <span class="trust-ico">#</span>
         <div><strong>طلب فوري</strong><small>فاتورة مرتبة على واتساب</small></div>
       </div>
       <div class="trust-item">
-        <span class="trust-ico">🏷️</span>
+        <span class="trust-ico">%</span>
         <div><strong>وحدات متعددة</strong><small>جملة أو قطاعي بوضوح</small></div>
       </div>
     </section>
@@ -856,11 +856,11 @@
       const store = extractStore(storeDataCache || {});
       const cleanName = String(item.name || '').replace(/\*/g, '').trim();
       const msg = [
-        `🧾 *طلب صنف — ${store}*`,
-        `━━━━━━━━━━━━━━━━━━`,
-        `• الصنف: ${cleanName}`,
-        `• الوحدة: ${unit || ''} | السعر: ${Number(price || 0).toFixed(2)} ${currency}`,
-        `• الكود: ${item.qr_code || ''}`
+        `[طلب صنف — ${store}]`,
+        `------------------`,
+        `- الصنف: ${cleanName}`,
+        `- الوحدة: ${unit || ''} | السعر: ${Number(price || 0).toFixed(2)} ${currency}`,
+        `- الكود: ${item.qr_code || ''}`
       ].join('\n');
       btn.href = `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
       btn.classList.remove('hidden');
@@ -1044,26 +1044,26 @@
       const rows = cart.map((c, i) => {
         const lineTotal = (Number(c.price) * Number(c.qty)).toFixed(2);
         const cleanName = String(c.name || '').replace(/\*/g, '').trim();
-        const base = `${i + 1}. *${cleanName}* — ${c.unit} × ${c.qty} = *${lineTotal} ${c.cur}*`;
-        return includeLinksInWa ? `${base}\n   ↳ ${itemUrl(c.code)}` : base;
+        const base = `${i + 1}. *${cleanName}* — ${c.unit} x ${c.qty} = *${lineTotal} ${c.cur}*`;
+        return includeLinksInWa ? `${base}\n   -> ${itemUrl(c.code)}` : base;
       }).join('\n');
 
       const lines = [
-        `🧾 *طلب جديد — ${store}*`,
-        orderId ? `رقم الطلب: \`${orderId}\`` : '',
-        `━━━━━━━━━━━━━━━━━━`,
+        `*طلب جديد — ${store}*`,
+        orderId ? `رقم الطلب: ${orderId}` : '',
+        `------------------`,
         rows,
-        `━━━━━━━━━━━━━━━━━━`,
-        `💰 *الإجمالي:* ${formatCartTotals()}`,
-        `📦 *الاستلام:* ${modeLabel}`
+        `------------------`,
+        `*الإجمالي:* ${formatCartTotals()}`,
+        `*الاستلام:* ${modeLabel}`
       ];
 
       if (cust) {
-        lines.push(`👤 *العميل:* ${cust.name}`);
-        lines.push(`📞 *الهاتف:* ${cust.phone}`);
-        if (cust.address) lines.push(`📍 *العنوان:* ${cust.address}`);
+        lines.push(`*العميل:* ${cust.name}`);
+        lines.push(`*الهاتف:* ${cust.phone}`);
+        if (cust.address) lines.push(`*العنوان:* ${cust.address}`);
       }
-      if (note) lines.push(`📝 *ملاحظات:* ${note}`);
+      if (note) lines.push(`*ملاحظات:* ${note}`);
 
       return lines.filter(Boolean).join('\n');
     }
