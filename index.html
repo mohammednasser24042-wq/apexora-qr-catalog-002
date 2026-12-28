@@ -854,10 +854,11 @@
       const wa = getPrimaryWhatsapp(storeDataCache);
       if (!btn || !wa || !item) return;
       const store = extractStore(storeDataCache || {});
+      const cleanName = String(item.name || '').replace(/\*/g, '').trim();
       const msg = [
         `🧾 *طلب صنف — ${store}*`,
         `━━━━━━━━━━━━━━━━━━`,
-        `• الصنف: ${item.name || ''}`,
+        `• الصنف: ${cleanName}`,
         `• الوحدة: ${unit || ''} | السعر: ${Number(price || 0).toFixed(2)} ${currency}`,
         `• الكود: ${item.qr_code || ''}`
       ].join('\n');
@@ -1042,7 +1043,8 @@
 
       const rows = cart.map((c, i) => {
         const lineTotal = (Number(c.price) * Number(c.qty)).toFixed(2);
-        const base = `${i + 1}. *${c.name}* — ${c.unit} × ${c.qty} = *${lineTotal} ${c.cur}*`;
+        const cleanName = String(c.name || '').replace(/\*/g, '').trim();
+        const base = `${i + 1}. *${cleanName}* — ${c.unit} × ${c.qty} = *${lineTotal} ${c.cur}*`;
         return includeLinksInWa ? `${base}\n   ↳ ${itemUrl(c.code)}` : base;
       }).join('\n');
 
